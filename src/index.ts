@@ -245,8 +245,21 @@ function applyConverters(
     const converter =
       converters[meta.type] || converters[cv.ValidationTypes.CUSTOM_VALIDATION]
 
-    const items =
+    let items =
       typeof converter === 'function' ? converter(meta, options) : converter
+
+    // Numeric bounds must not widen an integer property or array item.
+    if (
+      items &&
+      'type' in items &&
+      items.type === 'number' &&
+      converters[cv.IS_INT] === defaultConverters[cv.IS_INT] &&
+      propertyMetadatas.some(
+        (m) => m.type === cv.IS_INT && m.each === meta.each
+      )
+    ) {
+      items = { ...items, type: 'integer' }
+    }
 
     if (meta.each && isMap) {
       return {
