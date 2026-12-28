@@ -77,6 +77,8 @@ class User {
   @validator.IsNumberString() isNumberString: string
 
   // String validation decorators:
+  @validator.Contains('a+b(') containsLiteral: string
+  @validator.NotContains('1.5') notContainsLiteral: string
   @validator.Contains('seed') contains: string
   @validator.NotContains('seed') notContains: string
   @validator.IsAlpha() isAlpha: string
@@ -146,6 +148,29 @@ const metadata = _get(
 const schemas = validationMetadatasToSchemas(metadata)
 
 describe('defaultConverters', () => {
+  it('keeps integer constraints regardless of numeric decorator order', () => {
+    class Bounds {
+      @validator.Min(1)
+      @validator.IsInt()
+      first: number
+
+      @validator.IsInt()
+      @validator.Min(1)
+      second: number
+
+      @validator.Max(3, { each: true })
+      @validator.IsInt({ each: true })
+      values: number[]
+    }
+
+    const { properties } = validationMetadatasToSchemas()[Bounds.name]
+    expect(properties).toEqual({
+      first: { type: 'integer', minimum: 1 },
+      second: { type: 'integer', minimum: 1 },
+      values: { type: 'array', items: { type: 'integer', maximum: 3 } },
+    })
+  })
+
   it('generates OpenAPI schemas from class-validator metadata', () => {
     expect(schemas).toEqual({
       User: {
@@ -226,6 +251,8 @@ describe('defaultConverters', () => {
           },
           isNumberString: { pattern: '^[-+]?[0-9]+$', type: 'string' },
 
+          containsLiteral: { pattern: 'a\\+b\\(', type: 'string' },
+          notContainsLiteral: { not: { pattern: '1\\.5' }, type: 'string' },
           contains: { pattern: 'seed', type: 'string' },
           notContains: { not: { pattern: 'seed' }, type: 'string' },
           isAlpha: { pattern: '^[a-zA-Z]+$', type: 'string' },

@@ -164,11 +164,11 @@ export const defaultConverters: ISchemaConverters = {
     type: 'string',
   },
   [cv.CONTAINS]: (meta) => ({
-    pattern: meta.constraints[0],
+    pattern: escapePattern(meta.constraints[0]),
     type: 'string',
   }),
   [cv.NOT_CONTAINS]: (meta) => ({
-    not: { pattern: meta.constraints[0] },
+    not: { pattern: escapePattern(meta.constraints[0]) },
     type: 'string',
   }),
   [cv.IS_ALPHA]: {
@@ -365,6 +365,10 @@ export const defaultConverters: ISchemaConverters = {
     type: 'array',
     uniqueItems: true,
   },
+}
+
+function escapePattern(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 function getPropType(target: object, property: string) {
