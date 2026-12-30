@@ -259,7 +259,20 @@ function applyConverters(
     return meta.each ? { items, type: 'array' } : items
   }
 
-  return _merge({}, ...propertyMetadatas.map(convert))
+  const schemas = propertyMetadatas.map((meta) => {
+    try {
+      return convert(meta)
+    } catch (cause) {
+      const target =
+        typeof meta.target === 'string' ? meta.target : meta.target.name
+      const error = new Error(
+        `Failed to generate schema for ${target}.${meta.propertyName} ` +
+          `with validator ${meta.type}: ${String(cause)}`
+      )
+      throw Object.defineProperty(error, 'cause', { value: cause })
+    }
+  })
+  return _merge({}, ...schemas)
 }
 
 /** Check whether property is excluded with class-transformer `@Exclude` decorator. */

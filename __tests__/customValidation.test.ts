@@ -54,6 +54,26 @@ describe('custom validation classes', () => {
     })
   })
 
+  it('identifies a failing custom validator and preserves its error', () => {
+    const cause = new Error('Invalid length constraint')
+    expect(() =>
+      validationMetadatasToSchemas({
+        additionalConverters: {
+          CustomTextLength: () => {
+            throw cause
+          },
+        },
+      })
+    ).toThrow(
+      expect.objectContaining({
+        cause: expect.objectContaining({ stack: cause.stack }),
+        message: expect.stringMatching(
+          /Post\.title.*CustomTextLength.*Invalid length constraint/
+        ),
+      })
+    )
+  })
+
   it('uses additionalConverter to generate schema when supplied', () => {
     const schemas = validationMetadatasToSchemas({
       additionalConverters: {
